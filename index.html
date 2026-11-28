@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aurum — Expense & Budget Visualizer</title>
+  <meta name="description" content="Catat pengeluaran harian dan lihat distribusinya per kategori." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"></div>
+
+  <main class="app">
+    <header class="brand">
+      <span class="brand__mark">A</span>
+      <div>
+        <h1 class="brand__name">Aurum</h1>
+        <p class="brand__tag">Private Expense Ledger</p>
+      </div>
+      <button id="themeToggle" class="theme-toggle" aria-label="Toggle tema">
+        <span class="theme-icon">☀️</span>
+      </button>
+    </header>
+
+    <!-- Total balance -->
+    <section class="card card--hero">
+      <div class="month-selector">
+        <label style="font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); margin-right: 10px;">PERIODE</label>
+        <div class="custom-select" id="monthSelectBox" role="combobox" aria-label="Filter periode">
+          <div class="custom-select__trigger" tabindex="0">
+            <span class="custom-select__label">Semua Waktu</span>
+            <span class="custom-select__arrow"></span>
+          </div>
+          <div class="custom-select__dropdown" role="listbox">
+            <!-- options injected by JS -->
+          </div>
+        </div>
+        <!-- native select kept for JS compatibility -->
+        <select id="monthFilter" class="month-select" aria-hidden="true" tabindex="-1">
+          <option value="all">Semua Waktu</option>
+        </select>
+      </div>
+      <p class="eyebrow">Total Pengeluaran</p>
+      <h2 class="balance" id="total">Rp 0</h2>
+      <p class="balance__meta"><span id="count">0</span> transaksi tercatat</p>
+      <div class="limit-control">
+        <label for="budgetLimit" style="font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted);">Budget Limit</label>
+        <input type="number" id="budgetLimit" placeholder="Set limit (opsional)" min="0" step="1000" inputmode="numeric" class="limit-input" />
+      </div>
+      <p class="warning-text" id="warningText"></p>
+      <div class="hero__line" aria-hidden="true"></div>
+    </section>
+
+    <div class="grid">
+      <!-- Input form -->
+      <section class="card">
+        <h3 class="card__title">Transaksi Baru</h3>
+        <form id="form" novalidate>
+          <label class="field">
+            <span>Nama Item</span>
+            <input type="text" id="name" placeholder="cth. Kopi pagi" maxlength="40" />
+          </label>
+          <label class="field">
+            <span>Jumlah (Rp)</span>
+            <div class="num-input" id="amountWrapper">
+              <button type="button" class="num-btn" id="amountDec" aria-label="Kurangi jumlah" tabindex="-1">−</button>
+              <input type="number" id="amount" placeholder="0" min="1" step="1000" inputmode="decimal" />
+              <button type="button" class="num-btn" id="amountInc" aria-label="Tambah jumlah" tabindex="-1">+</button>
+            </div>
+          </label>
+          <fieldset class="field">
+            <span>Kategori</span>
+            <div class="chips" id="categoryChips">
+              <!-- Dynamic chips rendered here -->
+            </div>
+          </fieldset>
+          <div class="add-category">
+            <input type="text" id="newCategoryName" placeholder="+ Tambah kategori baru" maxlength="20" class="new-category-input" />
+            <button type="button" id="addCategoryBtn" class="add-category-btn">Tambah</button>
+          </div>
+          <p class="error" id="error" role="alert"></p>
+          <button type="submit" class="btn">Tambah Transaksi</button>
+        </form>
+      </section>
+
+      <!-- Chart -->
+      <section class="card">
+        <h3 class="card__title">Distribusi Kategori</h3>
+        <div class="chart">
+          <canvas id="chart" aria-label="Pie chart pengeluaran per kategori"></canvas>
+          <p class="empty" id="chartEmpty">Belum ada data untuk divisualisasikan.</p>
+        </div>
+        <ul class="legend" id="legend"></ul>
+      </section>
+    </div>
+
+    <!-- Transaction list -->
+    <section class="card">
+      <div class="list-header">
+        <h3 class="card__title" style="margin: 0;">Riwayat Transaksi</h3>
+        <div class="sort-controls">
+          <label style="font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); margin-right: 8px;">URUTKAN</label>
+          <div class="custom-select custom-select--sort" id="sortSelectBox" role="combobox" aria-label="Urutkan transaksi">
+            <div class="custom-select__trigger" tabindex="0">
+              <span class="custom-select__label">Terbaru</span>
+              <span class="custom-select__arrow"></span>
+            </div>
+            <div class="custom-select__dropdown" role="listbox">
+              <div class="custom-select__option selected" data-value="newest">Terbaru</div>
+              <div class="custom-select__option" data-value="oldest">Terlama</div>
+              <div class="custom-select__option" data-value="amountHigh">Jumlah Tertinggi</div>
+              <div class="custom-select__option" data-value="amountLow">Jumlah Terendah</div>
+              <div class="custom-select__option" data-value="category">Kategori A-Z</div>
+            </div>
+          </div>
+          <!-- native select kept for JS compatibility -->
+          <select id="sortSelect" class="sort-select" aria-hidden="true" tabindex="-1">
+            <option value="newest">Terbaru</option>
+            <option value="oldest">Terlama</option>
+            <option value="amountHigh">Jumlah Tertinggi</option>
+            <option value="amountLow">Jumlah Terendah</option>
+            <option value="category">Kategori A-Z</option>
+          </select>
+        </div>
+      </div>
+      <ul class="list" id="list"></ul>
+      <p class="empty" id="listEmpty">Belum ada transaksi. Mulai catat pengeluaran pertamamu.</p>
+    </section>
+
+    <footer class="foot">Data tersimpan aman di browser Anda.</footer>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
